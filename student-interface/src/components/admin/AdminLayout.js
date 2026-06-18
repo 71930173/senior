@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../../context/AuthContext';
 import {
   FaChartLine, FaUsers, FaTags, FaClock, FaChartBar,
   FaUniversity, FaBars, FaSignOutAlt, FaUserShield,
@@ -50,11 +50,13 @@ const SidebarOverlay = styled('div').withConfig({ shouldForwardProp })`
 `;
 
 const SidebarHeader = styled('div').withConfig({ shouldForwardProp })`
-  padding: 20px;
+  padding: ${props => props.collapsed ? '16px 0' : '20px'};
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: ${props => props.collapsed ? '0' : '12px'};
   border-bottom: 1px solid rgba(255,255,255,0.1);
+  flex-direction: ${props => props.collapsed ? 'column' : 'row'};
+  justify-content: ${props => props.collapsed ? 'center' : 'flex-start'};
 
   .logo {
     width: 40px;
@@ -74,21 +76,25 @@ const SidebarHeader = styled('div').withConfig({ shouldForwardProp })`
     font-weight: 700;
     white-space: nowrap;
     opacity: ${props => props.collapsed ? 0 : 1};
-    transition: opacity 0.2s;
+    width: ${props => props.collapsed ? 0 : 'auto'};
+    transition: opacity 0.2s, width 0.2s;
     background: linear-gradient(135deg, #fff, #94a3b8);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
   }
 
   .toggle-btn {
-    margin-left: auto;
+    margin-left: ${props => props.collapsed ? 0 : 'auto'};
     background: none;
     border: none;
     color: rgba(255,255,255,0.6);
     cursor: pointer;
-    font-size: 18px;
-    padding: 4px;
+    font-size: ${props => props.collapsed ? '14px' : '18px'};
+    padding: ${props => props.collapsed ? '6px 0 0 0' : '4px'};
     transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 
     &:hover {
       color: white;
@@ -350,11 +356,11 @@ const PageContent = styled.div`
 `;
 
 const navItems = [
-  { path: '/dashboard', icon: FaChartLine, label: 'Dashboard' },
-  { path: '/staff', icon: FaUsers, label: 'Staff Management' },
-  { path: '/issues', icon: FaTags, label: 'Issue Types' },
-  { path: '/peak-hours', icon: FaClock, label: 'Peak Hours' },
-  { path: '/analytics', icon: FaChartBar, label: 'Analytics & Reports' },
+  { path: '/admin/dashboard', icon: FaChartLine, label: 'Dashboard' },
+  { path: '/admin/staff', icon: FaUsers, label: 'Staff Management' },
+  { path: '/admin/issues', icon: FaTags, label: 'Issue Types' },
+  { path: '/admin/peak-hours', icon: FaClock, label: 'Peak Hours' },
+  { path: '/admin/analytics', icon: FaChartBar, label: 'Analytics & Reports' },
 ];
 
 const Layout = ({ children }) => {
@@ -372,11 +378,11 @@ const Layout = ({ children }) => {
   const location = useLocation();
 
   const pageTitles = {
-    '/dashboard': 'Dashboard',
-    '/staff': 'Staff Management',
-    '/issues': 'Issue Types',
-    '/peak-hours': 'Peak Hours',
-    '/analytics': 'Analytics & Reports',
+    '/admin/dashboard': 'Dashboard',
+    '/admin/staff': 'Staff Management',
+    '/admin/issues': 'Issue Types',
+    '/admin/peak-hours': 'Peak Hours',
+    '/admin/analytics': 'Analytics & Reports',
   };
 
   // Persist sidebar state

@@ -11,9 +11,10 @@ const api = axios.create({
 });
 
 // SECURITY FIX: Read from sessionStorage first, then localStorage fallback
+// Also checks for adminToken used by admin interface
 api.interceptors.request.use(
   (config) => {
-    const token = sessionStorage.getItem('token') || localStorage.getItem('token');
+    const token = sessionStorage.getItem('token') || localStorage.getItem('token') || sessionStorage.getItem('adminToken') || sessionStorage.getItem('staffToken');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -42,6 +43,8 @@ export const authAPI = {
     sessionStorage.removeItem('token');
     sessionStorage.removeItem('userType');
     sessionStorage.removeItem('user');
+    sessionStorage.removeItem('adminToken');
+    sessionStorage.removeItem('adminData');
     localStorage.removeItem('token');
     localStorage.removeItem('userType');
     localStorage.removeItem('user');
@@ -101,24 +104,91 @@ export const parentAPI = {
   sendTurnNowWhatsApp: (appointmentId) => api.post(`/parent/queue-status/${appointmentId}/send-turn-now-whatsapp`),
 };
 
-// Staff API
+// Staff API - FULL VERSION from staff-interface
 export const staffAPI = {
+  // Queue management
+  getMyQueue: () => api.get('/staff/my-queue'),
+  serveNext: () => api.post('/staff/serve-next'),
+  serveSpecific: (appointmentId) => api.post(`/staff/serve/${appointmentId}`),
+  markServed: (appointmentId) => api.post(`/staff/mark-served/${appointmentId}`),
+  cancelAppointment: (appointmentId, reason) => api.post(`/staff/cancel/${appointmentId}`, { reason }),
+  resolveRemotely: (appointmentId, note = '') => api.post(`/staff/resolve-remotely/${appointmentId}`, { resolutionNote: note }),
+
+  // Availability
+  updateAvailability: (data) => api.put('/staff/availability', data),
+
+  // Stats
+  getMyStats: (period = 'day') => api.get(`/staff/stats?period=${period}`),
+
+  // Profile
   getProfile: () => api.get('/staff/profile'),
   updateProfile: (data) => api.put('/staff/profile', data),
+
+  // Notifications
+  getNotifications: () => api.get('/staff/notifications'),
+
+  // Export
+  exportData: (type, params = {}) => api.get(`/export/${type}`, { params }),
+
+  // Legacy endpoints (keep for backward compatibility)
   getQueue: () => api.get('/staff/queue'),
   getCurrentAppointment: () => api.get('/staff/current-appointment'),
-  serveNext: () => api.post('/staff/serve-next'),
   completeCurrent: (data) => api.post('/staff/complete', data),
   pauseQueue: (reason) => api.post('/staff/pause', { reason }),
   resumeQueue: () => api.post('/staff/resume'),
   setAvailability: (available) => api.put('/staff/availability', { is_available: available }),
   getStats: () => api.get('/staff/stats'),
-  getNotifications: () => api.get('/staff/notifications'),
   markNotificationRead: (id) => api.put(`/staff/notifications/${id}/read`),
 };
 
-// Admin API
+// Admin API - FULL VERSION with all functions from admin-interface
 export const adminAPI = {
+  // Dashboard stats
+  getDashboardStats: (period = 'day') => 
+    api.get(`/admin/dashboard?period=${period}`),
+
+  getRecentActivity: (limit = 10) => 
+    api.get(`/admin/recent-activity?limit=${limit}`),
+
+  // Staff management
+  getAllStaff: () => api.get('/admin/staff'),
+  createStaff: (data) => api.post('/admin/staff', data),
+  updateStaff: (id, data) => api.put(`/admin/staff/${id}`, data),
+  deleteStaff: (id) => api.delete(`/admin/staff/${id}`),
+  updateStaffStatus: (id, status) => api.put(`/admin/staff/${id}/status`, { status }),
+
+  // Issue types
+  getIssueTypes: () => api.get('/admin/issue-types'),
+  createIssueType: (data) => api.post('/admin/issue-types', data),
+  updateIssueType: (id, data) => api.put(`/admin/issue-types/${id}`, data),
+  deleteIssueType: (id) => api.delete(`/admin/issue-types/${id}`),
+
+  // Peak hours & analytics
+  getPeakHours: (period = 'day') => 
+    api.get(`/admin/peak-hours?period=${period}`),
+
+  getAnalytics: (period = 'week') => 
+    api.get(`/admin/analytics?period=${period}`),
+
+  getStaffPerformance: () => 
+    api.get('/admin/staff-performance'),
+
+  // Export data
+  exportData: (type, format = 'json', filters = {}) => 
+    api.get(`/export/${type}`, { 
+      params: { format, ...filters },
+      responseType: format === 'csv' ? 'blob' : 'json'
+    }),
+
+  // System settings
+  getSystemSettings: () => api.get('/admin/settings'),
+  updateSystemSetting: (key, value) => api.put('/admin/settings', { key, value }),
+
+  // Notifications
+  getNotifications: (limit = 20) => api.get(`/admin/notifications?limit=${limit}`),
+  markNotificationRead: (id) => api.put(`/admin/notifications/${id}/read`),
+
+  // Original student-interface admin endpoints (keep for backward compatibility)
   getDashboard: () => api.get('/admin/dashboard'),
   getStaff: () => api.get('/admin/staff'),
   getStudents: () => api.get('/admin/students'),
@@ -127,8 +197,29 @@ export const adminAPI = {
   getStats: () => api.get('/admin/stats'),
   getSettings: () => api.get('/admin/settings'),
   updateSettings: (data) => api.put('/admin/settings', data),
-  createStaff: (data) => api.post('/admin/staff', data),
-  updateStaff: (id, data) => api.put(`/admin/staff/${id}`, data),
-  deleteStaff: (id) => api.delete(`/admin/staff/${id}`),
-  exportData: (type, params) => api.get(`/export/${type}`, { params }),
+};
+
+// Export helper for CSV downloads
+export const downloadCSV = (blob, filename) => {
+  const url = window.URL.createObjectURL(new Blob([blob]));
+  const link = document.createElement('a');
+  link.href = url;
+  link.setAttribute('download', filename);
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.URL.revokeObjectURL(url);
+};
+
+// Export helper for JSON downloads
+export const downloadJSON = (data, filename) => {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = window.URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.setAttribute('download', filename);
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.URL.revokeObjectURL(url);
 };

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { adminAPI } from '../utils/api';
+import { adminAPI } from '../../services/api';
 import { toast } from 'react-toastify';
 import { FaFire, FaMapMarkerAlt, FaFilePdf, FaSync, FaClock, FaCalendarAlt } from 'react-icons/fa';
 import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, LineElement, PointElement, Title, Tooltip, Legend } from 'chart.js';

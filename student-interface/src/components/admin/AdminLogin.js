@@ -1,79 +1,423 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { Shield, Lock, Mail, Eye, EyeOff, AlertCircle, Zap } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { useLanguage } from '../../context/LanguageContext';
+import { FaUniversity, FaEnvelope, FaLock, FaEye, FaEyeSlash, FaSpinner } from 'react-icons/fa';
+import styled, { keyframes } from 'styled-components';
 
-const AdminLogin = () => {
-  const { login } = useAuth();
-  const { lang } = useLanguage();
+const float = keyframes`
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-10px); }
+`;
+
+const LoginContainer = styled.div`
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #1e40af 0%, #1e3a8a 50%, #3b82f6 100%);
+  background-size: 400% 400%;
+  animation: gradientShift 15s ease infinite;
+  padding: 20px;
+  position: relative;
+  overflow: hidden;
+
+  &::before {
+    content: '';
+    position: absolute;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(circle, rgba(255,255,255,0.1) 1px, transparent 1px);
+    background-size: 50px 50px;
+    animation: float 20s linear infinite;
+    opacity: 0.3;
+  }
+
+  @keyframes gradientShift {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+`;
+
+const LoginBox = styled.div`
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(20px);
+  border-radius: 24px;
+  padding: 48px;
+  width: 100%;
+  max-width: 440px;
+  box-shadow: 
+    0 25px 50px -12px rgba(0,0,0,0.25),
+    0 0 0 1px rgba(255,255,255,0.2);
+  position: relative;
+  z-index: 1;
+  animation: slideUp 0.6s ease-out;
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+`;
+
+const LogoSection = styled.div`
+  text-align: center;
+  margin-bottom: 32px;
+
+  .logo {
+    width: 80px;
+    height: 80px;
+    background: linear-gradient(135deg, #1e40af, #1e3a8a);
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 16px;
+    color: white;
+    font-size: 36px;
+    box-shadow: 0 10px 30px rgba(30,64,175,0.3);
+    animation: ${float} 3s ease-in-out infinite;
+  }
+
+  h1 {
+    font-size: 28px;
+    font-weight: 700;
+    color: #1e293b;
+    margin-bottom: 4px;
+  }
+
+  p {
+    color: #64748b;
+    font-size: 14px;
+  }
+`;
+
+const Form = styled.form`
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+`;
+
+const FormGroup = styled.div`
+  label {
+    display: block;
+    font-size: 14px;
+    font-weight: 500;
+    color: #334155;
+    margin-bottom: 8px;
+  }
+`;
+
+const InputWrapper = styled.div`
+  position: relative;
+
+  .icon {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #94a3b8;
+    font-size: 18px;
+    transition: color 0.2s;
+  }
+
+  input {
+    width: 100%;
+    padding: 12px 16px 12px 44px;
+    border: 2px solid #e2e8f0;
+    border-radius: 12px;
+    font-size: 15px;
+    transition: all 0.2s;
+    background: white;
+
+    &:focus {
+      outline: none;
+      border-color: #1e40af;
+      box-shadow: 0 0 0 4px rgba(30,64,175,0.1);
+    }
+
+    &::placeholder {
+      color: #94a3b8;
+    }
+
+    &:focus + .icon {
+      color: #1e40af;
+    }
+  }
+
+  .toggle-btn {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    color: #94a3b8;
+    cursor: pointer;
+    font-size: 18px;
+    padding: 4px;
+    transition: color 0.2s;
+
+    &:hover {
+      color: #64748b;
+    }
+  }
+`;
+
+const LoginButton = styled.button`
+  width: 100%;
+  padding: 14px;
+  background: linear-gradient(135deg, #1e40af, #1e3a8a);
+  color: white;
+  border: none;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all 0.2s;
+  position: relative;
+  overflow: hidden;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+    transition: left 0.5s;
+  }
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 25px rgba(30,64,175,0.3);
+
+    &::after {
+      left: 100%;
+    }
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+
+  &:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .spinner {
+    animation: spin 1s linear infinite;
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+`;
+
+const ErrorMessage = styled.div`
+  color: #ef4444;
+  font-size: 14px;
+  text-align: center;
+  padding: 12px;
+  background: #fee2e2;
+  border-radius: 10px;
+  border: 1px solid #fecaca;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  animation: shake 0.5s ease-in-out;
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    75% { transform: translateX(5px); }
+  }
+`;
+
+const SuccessMessage = styled.div`
+  color: #059669;
+  font-size: 14px;
+  text-align: center;
+  padding: 12px;
+  background: #d1fae5;
+  border-radius: 10px;
+  border: 1px solid #a7f3d0;
+  animation: slideUp 0.3s ease-out;
+`;
+
+const LoginFooter = styled.div`
+  text-align: center;
+  margin-top: 24px;
+  color: #94a3b8;
+  font-size: 13px;
+`;
+
+const RememberMe = styled.label`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  color: #64748b;
+  user-select: none;
+
+  input {
+    width: 18px;
+    height: 18px;
+    accent-color: #1e40af;
+    cursor: pointer;
+  }
+`;
+
+const Login = () => {
   const navigate = useNavigate();
-  const [formData, setFormData] = useState({ email: '', password: '' });
-  const [errors, setErrors] = useState({});
+  const [email, setEmail] = useState(() => localStorage.getItem('rememberedEmail') || '');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [rememberMe, setRememberMe] = useState(() => !!localStorage.getItem('rememberedEmail'));
+  const { login, isAdmin } = useAuth();
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
-    if (errors[name]) setErrors(prev => ({ ...prev, [name]: '' }));
-  };
+  // Redirect to admin dashboard when authenticated as admin
+  useEffect(() => {
+    if (isAdmin) {
+      navigate('/admin/dashboard', { replace: true });
+    }
+  }, [isAdmin, navigate]);
+
+  // Clear messages after 5 seconds
+  useEffect(() => {
+    if (error || success) {
+      const timer = setTimeout(() => {
+        setError('');
+        setSuccess('');
+      }, 5000);
+      return () => clearTimeout(timer);
+    }
+  }, [error, success]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const newErrors = {};
-    if (!formData.email.trim()) newErrors.email = 'Email required';
-    if (!formData.password) newErrors.password = 'Password required';
-    if (Object.keys(newErrors).length > 0) { setErrors(newErrors); return; }
-    setIsLoading(true);
-    const result = await login({ email: formData.email, password: formData.password }, 'admin');
-    if (result.success) navigate('/admin/dashboard');
-    setIsLoading(false);
+    setError('');
+    setSuccess('');
+    setLoading(true);
+
+    // Basic validation
+    if (!email.trim()) {
+      setError('Please enter your email');
+      setLoading(false);
+      return;
+    }
+    if (!password) {
+      setError('Please enter your password');
+      setLoading(false);
+      return;
+    }
+
+    const result = await login(email, password);
+
+    if (!result.success) {
+      setError(result.error);
+    } else {
+      setSuccess('Login successful! Redirecting...');
+      if (rememberMe) {
+        localStorage.setItem('rememberedEmail', email);
+      } else {
+        localStorage.removeItem('rememberedEmail');
+      }
+    }
+
+    setLoading(false);
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-dark-900 via-dark-800 to-dark-900 flex items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md">
-        <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="text-center mb-8">
-          <div className="w-20 h-20 rounded-2xl bg-white/10 backdrop-blur-sm flex items-center justify-center mx-auto mb-4">
-            <Shield className="w-10 h-10 text-white" />
+    <LoginContainer>
+      <LoginBox>
+        <LogoSection>
+          <div className="logo">
+            <FaUniversity />
           </div>
-          <h1 className="text-3xl font-bold text-white mb-2">{lang === 'ar' ? 'دخول المسؤول' : 'Admin Login'}</h1>
-        </motion.div>
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}
-          className="bg-white/10 backdrop-blur-xl rounded-3xl border border-white/20 p-8 shadow-hard">
-          <form onSubmit={handleSubmit} className="space-y-5">
-            <div>
-              <label className="block text-sm font-medium text-white/80 mb-2">Email</label>
-              <div className="relative">
-                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/40" />
-                <input type="email" name="email" value={formData.email} onChange={handleChange}
-                  placeholder="admin@university.com"
-                  className={`w-full pl-12 pr-4 py-3 bg-white/10 border-2 rounded-xl text-white placeholder-white/40 focus:outline-none ${errors.email ? 'border-danger-400' : 'border-white/20 focus:border-dark-400'}`} />
-              </div>
-              {errors.email && <p className="text-danger-400 text-sm mt-1">{errors.email}</p>}
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-white/80 mb-2">Password</label>
-              <div className="relative">
-                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/40" />
-                <input type={showPassword ? 'text' : 'password'} name="password" value={formData.password} onChange={handleChange}
-                  className={`w-full pl-12 pr-12 py-3 bg-white/10 border-2 rounded-xl text-white placeholder-white/40 focus:outline-none ${errors.password ? 'border-danger-400' : 'border-white/20 focus:border-dark-400'}`} />
-                <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-4 top-1/2 -translate-y-1/2 text-white/40 hover:text-white transition-colors">
-                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                </button>
-              </div>
-              {errors.password && <p className="text-danger-400 text-sm mt-1">{errors.password}</p>}
-            </div>
-            <motion.button type="submit" disabled={isLoading} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
-              className="w-full py-3 px-4 rounded-xl bg-dark-600 text-white font-semibold hover:bg-dark-700 transition-all flex items-center justify-center gap-2 disabled:opacity-50 shadow-glow">
-              {isLoading ? <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <><Zap className="w-5 h-5" /> {lang === 'ar' ? 'دخول' : 'Login'}</>}
-            </motion.button>
-          </form>
-        </motion.div>
-      </div>
-    </div>
+          <h1>Smart Queue</h1>
+          <p>University Administration System</p>
+        </LogoSection>
+
+        <Form onSubmit={handleSubmit}>
+          <FormGroup>
+            <label>Email Address</label>
+            <InputWrapper>
+              <FaEnvelope className="icon" />
+              <input
+                type="email"
+                placeholder="admin@university.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                autoComplete="email"
+                disabled={loading}
+              />
+            </InputWrapper>
+          </FormGroup>
+
+          <FormGroup>
+            <label>Password</label>
+            <InputWrapper>
+              <FaLock className="icon" />
+              <input
+                type={showPassword ? 'text' : 'password'}
+                placeholder="Enter your password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                autoComplete="current-password"
+                disabled={loading}
+              />
+              <button
+                type="button"
+                className="toggle-btn"
+                onClick={() => setShowPassword(!showPassword)}
+                tabIndex={-1}
+              >
+                {showPassword ? <FaEyeSlash /> : <FaEye />}
+              </button>
+            </InputWrapper>
+          </FormGroup>
+
+          <RememberMe>
+            <input 
+              type="checkbox" 
+              checked={rememberMe}
+              onChange={(e) => setRememberMe(e.target.checked)}
+            />
+            Remember me
+          </RememberMe>
+
+          {error && <ErrorMessage>{error}</ErrorMessage>}
+          {success && <SuccessMessage>{success}</SuccessMessage>}
+
+          <LoginButton type="submit" disabled={loading}>
+            {loading ? (
+              <><FaSpinner className="spinner" /> Logging in...</>
+            ) : (
+              <><FaLock /> Login</>
+            )}
+          </LoginButton>
+        </Form>
+
+        <LoginFooter>
+          © 2026 Smart Queue University System
+        </LoginFooter>
+      </LoginBox>
+    </LoginContainer>
   );
 };
-export default AdminLogin;
+
+export default Login;

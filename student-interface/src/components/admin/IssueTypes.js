@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { adminAPI } from '../utils/api';
+import { adminAPI } from '../../services/api';
 import { toast } from 'react-toastify';
 import { 
   FaPlus, FaEdit, FaTrash, FaSearch, FaFilePdf, FaSync, FaTags, FaPalette,
